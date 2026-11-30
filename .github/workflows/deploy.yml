@@ -1,0 +1,37 @@
+name: Deploy MAD.JURA MUSIC
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract application
+        run: unzip -q MAD.JURA-MUSIC-1.0-R25-RC1-LOCAL-TEST.zip
+
+      - name: Prepare fonts
+        run: python3 MAD.JURA-MUSIC-R25-RC1/setup_fonts.py
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: MAD.JURA-MUSIC-R25-RC1
+
+      - name: Publish application
+        id: deployment
+        uses: actions/deploy-pages@v4

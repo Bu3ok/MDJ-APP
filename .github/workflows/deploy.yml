@@ -1,4 +1,4 @@
-name: Deploy MAD.JURA MUSIC
+name: Deploy MAD.JURA-MUSIC-1.0-R26-STAGE1-TEST.zip
 
 on:
   push:

@@ -1,4 +1,5 @@
-name: Deploy MAD.JURA-MUSIC-1.0-R26-STAGE1-TEST.zip
+
+name: Deploy MAD.JURA MUSIC
 
 on:
   push:
@@ -21,16 +22,16 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Extract application
-        run: unzip -q MAD.JURA-MUSIC-1.0-R25-RC1-LOCAL-TEST.zip
+        run: unzip -q MAD.JURA-MUSIC-1.0-R26-STAGE1-TEST.zip
 
       - name: Prepare fonts
-        run: python3 MAD.JURA-MUSIC-R25-RC1/setup_fonts.py
+        run: python3 MAD.JURA-MUSIC-R26-STAGE1/setup_fonts.py
 
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: MAD.JURA-MUSIC-R25-RC1
+          path: MAD.JURA-MUSIC-R26-STAGE1
 
       - name: Publish application
         id: deployment

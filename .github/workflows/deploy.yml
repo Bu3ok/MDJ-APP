@@ -1,4 +1,3 @@
-
 name: Deploy MAD.JURA MUSIC
 
 on:
@@ -19,19 +18,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - name: Extract application
-        run: unzip -q MAD.JURA-MUSIC-1.0-R26-STAGE1-TEST.zip
-
-      - name: Prepare fonts
-        run: python3 MAD.JURA-MUSIC-R26-STAGE1/setup_fonts.py
+      - name: Extract STUDENT application
+        run: |
+          unzip -q "MAD.JURA-MUSIC-R26-v58-STUDENT-GITHUB.zip" -d site
+          test -f site/index.html
 
       - uses: actions/configure-pages@v5
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
-          path: MAD.JURA-MUSIC-R26-STAGE1
+          path: site
 
       - name: Publish application
         id: deployment

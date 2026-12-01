@@ -1,62 +1,28 @@
 
-name: Deploy MAD.JURA MUSIC v63
+# Template. Copy to .github/workflows/deploy-student.yml when ready to publish.
+name: Build MAD.JURA MUSIC STUDENT
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: github-pages
-  cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Build MAD.JURA v63 from ZIP
-        run: |
-          set -e
-
-          ZIP="MAD-JURA-Guitar-Academy-v63-GITHUB.zip"
-
-          if [ ! -f "$ZIP" ]; then
-            echo "ERROR: ZIP archive not found: $ZIP"
-            exit 1
-          fi
-
-          mkdir -p site
-          unzip -q "$ZIP" -d site
-
-          test -f site/index.html
-          test -f site/app.js
-          test -f site/styles.css
-
-          touch site/.nojekyll
-
-          echo "MAD.JURA v63 build completed successfully."
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload website
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          path: site
-
-      - name: Publish MAD.JURA MUSIC
-        id: deployment
-        uses: actions/deploy-pages@v4
+          python-version: '3.12'
+      - run: python setup_fonts.py
+      - run: python build_release.py --mode STUDENT --output dist/MAD.JURA-MUSIC
+      - name: Package STUDENT
+        working-directory: dist
+        run: zip -qr MAD.JURA-MUSIC.zip MAD.JURA-MUSIC
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MAD.JURA-MUSIC-STUDENT
+          path: dist/MAD.JURA-MUSIC.zip
+          if-no-files-found: error

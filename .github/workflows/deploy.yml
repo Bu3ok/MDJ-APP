@@ -22,7 +22,7 @@ jobs:
 
       - name: Extract STUDENT application
         run: |
-          unzip -q "MAD.JURA-MUSIC-R26-v58-STUDENT-GITHUB.zip" -d site
+          unzip -q "MAD.JURA-MUSIC-R26-v59-STUDENT-GITHUB.zip" -d site
           test -f site/index.html
 
       - uses: actions/configure-pages@v5

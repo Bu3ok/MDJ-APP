@@ -1,4 +1,5 @@
-name: Deploy MAD.JURA MUSIC DEV
+
+name: Deploy MAD.JURA MUSIC v63
 
 on:
   push:
@@ -10,30 +11,52 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
+    runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Build DEV with Backstage
+      - name: Build MAD.JURA v63 from ZIP
         run: |
-          unzip -q "MAD.JURA-MUSIC-R26-v59-SOURCE.zip" -d source
-          python3 source/MAD.JURA-MUSIC-R26-v59/build_release.py --mode DEV --output site
+          set -e
+
+          ZIP="MAD-JURA-Guitar-Academy-v63-GITHUB.zip"
+
+          if [ ! -f "$ZIP" ]; then
+            echo "ERROR: ZIP archive not found: $ZIP"
+            exit 1
+          fi
+
+          mkdir -p site
+          unzip -q "$ZIP" -d site
+
           test -f site/index.html
-          grep -Fq 'var BACKSTAGE_DEV=true;' site/app.js
+          test -f site/app.js
+          test -f site/styles.css
 
-      - uses: actions/configure-pages@v5
+          touch site/.nojekyll
 
-      - uses: actions/upload-pages-artifact@v4
+          echo "MAD.JURA v63 build completed successfully."
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
-      - name: Publish DEV
+      - name: Publish MAD.JURA MUSIC
         id: deployment
         uses: actions/deploy-pages@v4

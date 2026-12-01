@@ -1,4 +1,4 @@
-name: Deploy MAD.JURA MUSIC
+name: Deploy MAD.JURA MUSIC DEV
 
 on:
   push:
@@ -21,10 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Extract STUDENT application
+      - name: Build DEV with Backstage
         run: |
-          unzip -q "MAD.JURA-MUSIC-R26-v59-STUDENT-GITHUB.zip" -d site
+          unzip -q "MAD.JURA-MUSIC-R26-v59-SOURCE.zip" -d source
+          python3 source/MAD.JURA-MUSIC-R26-v59/build_release.py --mode DEV --output site
           test -f site/index.html
+          grep -Fq 'var BACKSTAGE_DEV=true;' site/app.js
 
       - uses: actions/configure-pages@v5
 
@@ -32,6 +34,6 @@ jobs:
         with:
           path: site
 
-      - name: Publish application
+      - name: Publish DEV
         id: deployment
         uses: actions/deploy-pages@v4

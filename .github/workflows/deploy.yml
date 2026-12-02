@@ -1,13 +1,13 @@
 
-name: Deploy MAD.JURA MUSIC DEV
+name: Deploy MAD.JURA MUSIC v115 DEV
 
 on:
   push:
     branches:
       - main
     paths:
-      - 'MAD-JURA-MUSIC-v120-DEV.zip'
-      - '.github/workflows/deploy.yml'
+      - "MAD-JURA-MUSIC-v115-CINEMATIC-ACADEMY-DEV.zip"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,55 +21,53 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Extract and verify DEV archive
-        shell: bash
+      - name: Extract and verify DEV ZIP
         run: |
           set -euo pipefail
 
-          ARCHIVE="MAD-JURA-MUSIC-v120-DEV.zip"
+          ZIP_FILE="MAD-JURA-MUSIC-v115-CINEMATIC-ACADEMY-DEV.zip"
 
-          if [[ ! -f "$ARCHIVE" ]]; then
-            echo "::error::DEV archive not found: $ARCHIVE"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "::error::Cannot find $ZIP_FILE in the repository root."
             exit 1
           fi
 
-          rm -rf _site
-          mkdir -p _site
-          unzip -q "$ARCHIVE" -d _site
+          mkdir -p site
+          unzip -q "$ZIP_FILE" -d site
 
-          test -s _site/index.html
-          test -s _site/app.js
-
-          grep -Fq 'var BACKSTAGE_DEV=true;' _site/app.js || {
-            echo "::error::Not a DEV build"
+          if [ ! -f "site/index.html" ]; then
+            echo "::error::index.html was not found at the root of the extracted ZIP."
+            echo "The DEV archive must contain index.html at its top level."
             exit 1
-          }
+          fi
 
-          grep -Fq 'v120-awards-dev' _site/VERSION.txt || {
-            echo "::error::Wrong application version"
-            exit 1
-          }
+          for file in app.js styles.css manifest.json sw.js; do
+            if [ ! -f "site/$file" ]; then
+              echo "::error::Required file site/$file is missing."
+              exit 1
+            fi
+          done
 
-          touch _site/.nojekyll
+          touch site/.nojekyll
+          echo "DEV archive extracted and required files verified."
 
-          echo "DEV archive successfully verified."
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
-      - name: Upload GitHub Pages artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site
 
       - name: Deploy to GitHub Pages
         id: deployment

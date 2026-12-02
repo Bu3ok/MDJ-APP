@@ -1,84 +1,76 @@
 
-name: MAD.JURA MUSIC DEV v66
+name: Deploy MAD.JURA MUSIC DEV
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'MAD-JURA-MUSIC-v120-DEV.zip'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
 
 jobs:
-  package-dev:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate and extract DEV
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Extract and verify DEV archive
         shell: bash
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import re
-          import shutil
+          set -euo pipefail
 
-          archive = Path(
-              "MAD-JURA-MUSIC-v66-GREEN-BRITISH-DEV.zip"
-          )
+          ARCHIVE="MAD-JURA-MUSIC-v120-DEV.zip"
 
-          expected = "MAD-JURA-MUSIC-v66-GREEN-BRITISH-DEV"
-          version = "1.0.0-r26-green-british-v66-dev"
+          if [[ ! -f "$ARCHIVE" ]]; then
+            echo "::error::DEV archive not found: $ARCHIVE"
+            exit 1
+          fi
 
-          if not archive.is_file():
-              raise SystemExit("ERROR: DEV ZIP not found")
+          rm -rf _site
+          mkdir -p _site
+          unzip -q "$ARCHIVE" -d _site
 
-          output = Path("dist")
-          output.mkdir(exist_ok=True)
+          test -s _site/index.html
+          test -s _site/app.js
 
-          with ZipFile(archive) as z:
-              if z.testzip() is not None:
-                  raise SystemExit("ERROR: ZIP integrity check failed")
+          grep -Fq 'var BACKSTAGE_DEV=true;' _site/app.js || {
+            echo "::error::Not a DEV build"
+            exit 1
+          }
 
-              for item in z.infolist():
-                  path = Path(item.filename)
+          grep -Fq 'v120-awards-dev' _site/VERSION.txt || {
+            echo "::error::Wrong application version"
+            exit 1
+          }
 
-                  if path.is_absolute() or ".." in path.parts:
-                      raise SystemExit("ERROR: Unsafe ZIP path")
+          touch _site/.nojekyll
 
-                  if not path.parts or path.parts[0] != expected:
-                      raise SystemExit("ERROR: Unexpected ZIP structure")
+          echo "DEV archive successfully verified."
 
-                  if item.external_attr >> 16 & 0o170000 == 0o120000:
-                      raise SystemExit("ERROR: Symlink is not allowed")
-
-              z.extractall(output)
-
-          app = output / expected / "app.js"
-          index = output / expected / "index.html"
-
-          if not app.is_file() or not index.is_file():
-              raise SystemExit("ERROR: Required application files missing")
-
-          code = app.read_text(encoding="utf-8")
-
-          if f"APP_VERSION='{version}'" not in code:
-              raise SystemExit("ERROR: Incorrect DEV version")
-
-          if "BACKSTAGE_DEV=true" not in code:
-              raise SystemExit("ERROR: Backstage is not enabled")
-
-          print("MAD.JURA MUSIC DEV v66 validated")
-          print("Version:", version)
-          print("Backstage: enabled")
-          print("Website publishing: disabled")
-          PY
-
-      - name: Upload DEV artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: MAD-JURA-MUSIC-v66-GREEN-BRITISH-DEV
-          path: dist/MAD-JURA-MUSIC-v66-GREEN-BRITISH-DEV/
-          if-no-files-found: error
-          retention-days: 30
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
